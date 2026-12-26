@@ -1,5 +1,5 @@
 
-name: Wisecow CI Pipeline
+name: Wisecow CI/CD Pipeline
 
 on:
   push:
@@ -7,8 +7,12 @@ on:
       - main
   workflow_dispatch:
 
+permissions:
+  contents: read
+  id-token: write
+
 jobs:
-  build-and-push:
+  build-and-deploy:
     runs-on: ubuntu-latest
 
     steps:
@@ -36,3 +40,31 @@ jobs:
           docker push chathura24/wisecow:${{ github.sha }}
           docker push chathura24/wisecow:latest
 
+      - name: Configure AWS credentials using OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::151175179986:role/GitHubActions-Wisecow-Deploy-Role
+          aws-region: ap-south-1
+
+      - name: Configure kubectl
+        run: |
+          aws eks update-kubeconfig \
+            --name wisecow-eks \
+            --region ap-south-1
+
+      - name: Setup kubectl
+        uses: azure/setup-kubectl@v4
+
+      - name: Deploy to Amazon EKS
+        run: |
+          kubectl set image deployment/wisecow-deployment \
+            wisecow=chathura24/wisecow:${{ github.sha }} \
+            -n wisecow
+
+      - name: Verify deployment
+        run: |
+          kubectl rollout status deployment/wisecow-deployment \
+            -n wisecow \
+            --timeout=180s
+
+          kubectl get pods -n wisecow
