@@ -1,0 +1,15 @@
+# TLS certificates and private keys
+*.key
+*.crt
+*.pem
+
+# Environment files
+.env
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Log and temporary files
+*.log
+*.tmp
